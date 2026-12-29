@@ -2,9 +2,17 @@ import { useCallback, useState } from "react";
 import { BadgeCheck, BookOpen, CheckCircle2, LoaderCircle } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useAuth } from "@/features/auth/context/use-auth";
-import { getFrenchText, learningApi } from "@/features/learning/api/learning.api";
+import {
+  getFrenchText,
+  learningApi,
+} from "@/features/learning/api/learning.api";
 import { LearningRequestState } from "@/features/learning/components/learning-request-state";
 import { LearnerPageLayout } from "@/features/learning/components/learner-page-layout";
 import { useApiData } from "@/features/learning/hooks/use-api-data";
@@ -17,12 +25,15 @@ export function BadgeDetailPage() {
       learningApi.badge(badgeId),
       learningApi.myEnrollments(),
     ]);
-    const enrolled = enrollments.some((enrollment) => enrollment.badge.id === badgeId);
+    const enrolled = enrollments.some(
+      (enrollment) => enrollment.badge.id === badgeId,
+    );
     const modules = enrolled
       ? await Promise.all(
           badge.modules.map(async (module) => ({
             ...module,
-            completedAt: (await learningApi.learningModule(module.id)).completedAt,
+            completedAt: (await learningApi.learningModule(module.id))
+              .completedAt,
           })),
         )
       : badge.modules.map((module) => ({ ...module, completedAt: null }));
@@ -56,7 +67,8 @@ export function BadgeDetailPage() {
 
   const enrolled = hasEnrolled ?? data?.enrolled ?? false;
   const completedModuleCount =
-    data?.badge.modules.filter((module) => module.completedAt !== null).length ?? 0;
+    data?.badge.modules.filter((module) => module.completedAt !== null)
+      .length ?? 0;
   const totalModuleCount = data?.badge.modules.length ?? 0;
   const progressPct =
     totalModuleCount === 0
@@ -65,10 +77,14 @@ export function BadgeDetailPage() {
 
   return (
     <LearnerPageLayout backTo="/" backLabel="Tous les parcours">
-      <LearningRequestState isLoading={isLoading} error={error} onRetry={retry} />
+      <LearningRequestState
+        isLoading={isLoading}
+        error={error}
+        onRetry={retry}
+      />
       {data && !error && (
         <>
-          <section className="mb-10 max-w-3xl">
+          <section className="mb-10 max-w-5xl">
             <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-secondary text-primary">
               <BadgeCheck className="size-6" />
             </div>
@@ -79,17 +95,22 @@ export function BadgeDetailPage() {
               {getFrenchText(data.badge.titleI18n) || data.badge.code}
             </h1>
             <p className="mt-4 leading-7 text-muted-foreground">
-              {getFrenchText(data.badge.descriptionI18n) || "Découvre les modules de ce parcours."}
+              {getFrenchText(data.badge.descriptionI18n) ||
+                "Découvre les modules de ce parcours."}
             </p>
 
             {user?.role === "JEUNE" && !enrolled && (
               <div className="mt-6 grid justify-items-start gap-3">
                 <Button onClick={enroll} disabled={enrolling}>
-                  {enrolling && <LoaderCircle className="size-4 animate-spin" />}
+                  {enrolling && (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  )}
                   {enrolling ? "Inscription…" : "M’inscrire à ce parcours"}
                 </Button>
                 {enrollmentError && (
-                  <p className="text-sm text-destructive" role="alert">{enrollmentError}</p>
+                  <p className="text-sm text-destructive" role="alert">
+                    {enrollmentError}
+                  </p>
                 )}
               </div>
             )}
@@ -101,9 +122,11 @@ export function BadgeDetailPage() {
             )}
           </section>
 
-          <section aria-labelledby="modules-title">
+          <section aria-labelledby="modules-title" className="max-w-5xl">
             <div className="mb-5">
-              <h2 id="modules-title" className="text-2xl font-semibold">Les modules</h2>
+              <h2 id="modules-title" className="text-2xl font-semibold">
+                Les modules
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {enrolled
                   ? "Choisis un module pour découvrir ses activités."
@@ -111,11 +134,12 @@ export function BadgeDetailPage() {
               </p>
             </div>
             {enrolled && totalModuleCount > 0 && (
-              <div className="mb-6 max-w-2xl">
+              <div className="mb-6 w-full">
                 <div className="mb-2 flex items-center justify-between gap-4 text-sm">
                   <span className="font-medium">Progression du parcours</span>
                   <span className="text-muted-foreground">
-                    {completedModuleCount} sur {totalModuleCount} séances · {progressPct} %
+                    {completedModuleCount} sur {totalModuleCount} séances ·{" "}
+                    {progressPct} %
                   </span>
                 </div>
                 <div
@@ -134,7 +158,9 @@ export function BadgeDetailPage() {
               </div>
             )}
             {data.badge.modules.length === 0 ? (
-              <p className="text-muted-foreground">Aucun module n’est encore disponible.</p>
+              <p className="text-muted-foreground">
+                Aucun module n’est encore disponible.
+              </p>
             ) : (
               <div className="grid gap-4">
                 {data.badge.modules.map((module) => (
@@ -145,14 +171,18 @@ export function BadgeDetailPage() {
                           {module.order}
                         </span>
                         <div className="grid gap-1">
-                          <CardTitle>{getFrenchText(module.titleI18n)}</CardTitle>
+                          <CardTitle>
+                            {getFrenchText(module.titleI18n)}
+                          </CardTitle>
                           {module.keyMessageI18n && (
-                            <CardDescription>{getFrenchText(module.keyMessageI18n)}</CardDescription>
+                            <CardDescription>
+                              {getFrenchText(module.keyMessageI18n)}
+                            </CardDescription>
                           )}
                         </div>
                       </div>
                       {enrolled && (
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div className="grid min-w-32 justify-items-end gap-2">
                           {module.completedAt && (
                             <span
                               className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"

@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useEffect,
   useMemo,
@@ -18,21 +17,12 @@ import {
   getStoredToken,
   storeToken,
 } from "@/shared/lib/api-client";
-
-export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
-
-type AuthContextValue = {
-  user: AuthUser | null;
-  status: AuthStatus;
-  signIn: (payload: LoginPayload) => Promise<void>;
-  setSession: (session: AuthSession) => void;
-  signOut: () => void;
-};
-
-export const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext, type AuthStatus } from "./auth-context";
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [status, setStatus] = useState<AuthStatus>(() =>
     getStoredToken() ? "loading" : "unauthenticated",
   );
@@ -41,7 +31,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
     let active = true;
 
     if (!getStoredToken()) {
-      setStatus("unauthenticated");
       return () => {
         active = false;
       };
@@ -55,41 +44,77 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setStatus("authenticated");
       })
       .catch((error: unknown) => {
+        if (!active) return;
+
         // Un jeton refusé (401) doit être effacé. En cas de panne réseau,
         // on conserve le jeton pour ne pas déconnecter à tort l'utilisateur.
         if (error instanceof ApiError && error.status === 401) {
           clearStoredToken();
+          setUser(null);
+          setSessionError(null);
+          setStatus("unauthenticated");
+          return;
         }
-        if (!active) return;
         setUser(null);
-        setStatus("unauthenticated");
+        setSessionError(
+          error instanceof Error
+            ? error.message
+            : "Impossible de vérifier la session.",
+        );
+        setStatus("error");
       });
 
     return () => {
       active = false;
     };
-  }, []);
-
-  const signIn = useCallback(async (payload: LoginPayload) => {
-    const session = await authApi.login(payload);
-    setSession(session);
-  }, []);
+  }, [retryCount]);
 
   const setSession = useCallback((session: AuthSession) => {
     storeToken(session.token);
     setUser(session.utilisateur);
+    setSessionError(null);
     setStatus("authenticated");
   }, []);
+
+  const signIn = useCallback(
+    async (payload: LoginPayload) => {
+      const session = await authApi.login(payload);
+      setSession(session);
+    },
+    [setSession],
+  );
 
   const signOut = useCallback(() => {
     clearStoredToken();
     setUser(null);
+    setSessionError(null);
     setStatus("unauthenticated");
   }, []);
 
+  const retrySession = useCallback(() => {
+    if (!getStoredToken()) {
+      setUser(null);
+      setSessionError(null);
+      setStatus("unauthenticated");
+      return;
+    }
+
+    setSessionError(null);
+    setStatus("loading");
+    setRetryCount((count) => count + 1);
+  }, []);
+
   const value = useMemo(
-    () => ({ user, status, signIn, setSession, signOut }),
-    [user, status, signIn, setSession, signOut],
+    () => ({
+      user,
+      status,
+      sessionError,
+      signIn,
+      setSession,
+      signOut,
+      retrySession,
+    }),
+    [user, status, sessionError, signIn, setSession, signOut, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,14 @@
 # React + TypeScript + Vite
 
+## Backend API
+
+Copy `.env.example` to `.env` and set `VITE_API_URL` to the backend API base URL,
+including its version prefix (for local development:
+`http://localhost:3000/api/v1`). The backend must allow the frontend's origin in
+its `CORS_ORIGIN` setting.
+
+Run the development server with `npm run dev`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

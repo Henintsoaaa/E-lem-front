@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BadgeCheck, BookOpenCheck, LoaderCircle, LogOut, RefreshCw } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { learningApi, getFrenchText, type BadgeSummary } from '@/features/learning/api/learning.api'
@@ -8,10 +8,16 @@ import { useAuth } from '@/features/auth/context/use-auth'
 
 export function AuthenticatedHomePage() {
   const { user, signOut } = useAuth()
+  const navigate = useNavigate()
   const [badges, setBadges] = useState<BadgeSummary[]>([])
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [retryCount, setRetryCount] = useState(0)
+
+  function signOutToCatalogue() {
+    navigate("/", { replace: true })
+    signOut()
+  }
 
   useEffect(() => {
     let active = true
@@ -55,7 +61,7 @@ export function AuthenticatedHomePage() {
             <span className="text-sm text-muted-foreground">
               Bonjour {user?.prenom ?? '!'}
             </span>
-            <Button variant="outline" onClick={signOut}>
+            <Button variant="outline" onClick={signOutToCatalogue}>
               <LogOut className="size-4" />
               <span className="hidden sm:inline">Se déconnecter</span>
             </Button>

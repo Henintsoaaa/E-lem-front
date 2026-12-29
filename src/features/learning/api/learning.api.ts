@@ -16,6 +16,7 @@ export type BadgeDetail = BadgeSummary & {
     order: number;
     titleI18n: LocalizedText;
     keyMessageI18n: LocalizedText | null;
+    completedAt: string | null;
   }>;
 };
 

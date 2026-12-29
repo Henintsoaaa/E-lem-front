@@ -17,7 +17,11 @@ import {
   getStoredToken,
   storeToken,
 } from "@/shared/lib/api-client";
-import { AuthContext, type AuthStatus } from "./auth-context";
+import {
+  AuthContext,
+  SIGN_OUT_REDIRECT_KEY,
+  type AuthStatus,
+} from "./auth-context";
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -85,6 +89,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 
   const signOut = useCallback(() => {
+    sessionStorage.setItem(SIGN_OUT_REDIRECT_KEY, "true");
     clearStoredToken();
     setUser(null);
     setSessionError(null);

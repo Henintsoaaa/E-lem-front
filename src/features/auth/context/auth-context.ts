@@ -5,6 +5,8 @@ import type {
   LoginPayload,
 } from "@/features/auth/types/auth.types";
 
+export const SIGN_OUT_REDIRECT_KEY = "auth:catalogue-after-sign-out";
+
 export type AuthStatus =
   | "loading"
   | "authenticated"

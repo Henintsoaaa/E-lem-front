@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from "react";
 import { ArrowLeft, BookOpenCheck, LogOut } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/context/use-auth";
 
@@ -15,6 +15,12 @@ export function LearnerPageLayout({
   backLabel,
 }: LearnerPageLayoutProps) {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  function signOutToCatalogue() {
+    navigate("/", { replace: true });
+    signOut();
+  }
 
   return (
     <main className="min-h-svh bg-muted/30 px-4 py-6 sm:px-8 sm:py-10">
@@ -33,7 +39,7 @@ export function LearnerPageLayout({
             <span className="text-sm text-muted-foreground">
               Bonjour {user?.prenom ?? "!"}
             </span>
-            <Button variant="outline" onClick={signOut}>
+            <Button variant="outline" onClick={signOutToCatalogue}>
               <LogOut className="size-4" />
               <span className="hidden sm:inline">Se déconnecter</span>
             </Button>

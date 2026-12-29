@@ -10,6 +10,7 @@ import { FormAlert } from '@/features/auth/components/form-alert'
 import { FormField } from '@/features/auth/components/form-field'
 import { PasswordInput } from '@/features/auth/components/password-input'
 import { loginSchema } from '@/features/auth/schemas/auth.schemas'
+import { SIGN_OUT_REDIRECT_KEY } from '@/features/auth/context/auth-context'
 import { useAuth } from '@/features/auth/context/use-auth'
 
  type LoginValues = z.infer<typeof loginSchema>
@@ -32,8 +33,11 @@ export function LoginPage() {
         email: values.email.trim().toLowerCase(),
         motDePasse: values.motDePasse,
       })
+      const returnToCatalogue =
+        sessionStorage.getItem(SIGN_OUT_REDIRECT_KEY) === 'true'
+      sessionStorage.removeItem(SIGN_OUT_REDIRECT_KEY)
       const from = (location.state as { from?: string } | null)?.from
-      navigate(from ?? '/', { replace: true })
+      navigate(returnToCatalogue ? '/' : from ?? '/', { replace: true })
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Connexion impossible.')
     }

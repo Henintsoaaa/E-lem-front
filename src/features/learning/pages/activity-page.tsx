@@ -1,9 +1,25 @@
 import { useCallback, useState } from "react";
-import { ArrowRight, CheckCircle2, Clock3, FileText, LoaderCircle, LockKeyhole } from "lucide-react";
-import { Link, useParams } from "react-router";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  LoaderCircle,
+  LockKeyhole,
+} from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getFrenchText, learningApi } from "@/features/learning/api/learning.api";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  getFrenchText,
+  learningApi,
+} from "@/features/learning/api/learning.api";
 import { JsonContent } from "@/features/learning/components/json-content";
 import { LearningRequestState } from "@/features/learning/components/learning-request-state";
 import { LearnerPageLayout } from "@/features/learning/components/learner-page-layout";
@@ -25,14 +41,12 @@ const questionTypeLabels: Record<string, string> = {
 
 export function ActivityPage() {
   const { activityId = "" } = useParams();
-  const [selectedChoices, setSelectedChoices] = useState<Record<string, string>>(
-    {},
-  );
+  const [selectedChoices, setSelectedChoices] = useState<
+    Record<string, string>
+  >({});
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [isCompleting, setIsCompleting] = useState(false);
-  const [completedModuleId, setCompletedModuleId] = useState<string | null>(
-    null,
-  );
+  const navigate = useNavigate();
   const load = useCallback(async () => {
     const activity = await learningApi.activity(activityId);
     const module = await learningApi.learningModule(activity.moduleId);
@@ -47,17 +61,15 @@ export function ActivityPage() {
   }, [activityId]);
   const { data, error, isLoading, retry } = useApiData(load);
   const activity = data?.activity;
-  const sessionCompleted =
-    data?.module.completedAt != null ||
-    (data !== null && completedModuleId === data.module.id);
+  const sessionCompleted = data?.module.completedAt != null;
 
   async function completeSession() {
     if (!data) return;
     setCompletionError(null);
     setIsCompleting(true);
     try {
-      const completion = await learningApi.completeModule(data.module.id);
-      setCompletedModuleId(completion.moduleId);
+      await learningApi.completeModule(data.module.id);
+      navigate(`/badges/${data.module.badgeId}`, { replace: true });
     } catch (requestError) {
       setCompletionError(
         requestError instanceof Error
@@ -74,12 +86,17 @@ export function ActivityPage() {
       backTo={activity ? `/modules/${activity.moduleId}` : "/"}
       backLabel="Retour au module"
     >
-      <LearningRequestState isLoading={isLoading} error={error} onRetry={retry} />
+      <LearningRequestState
+        isLoading={isLoading}
+        error={error}
+        onRetry={retry}
+      />
       {activity && !error && (
         <article className="mx-auto max-w-3xl">
           <header className="mb-8">
             <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-primary">
-              Activité {activity.order} · {activityTypeLabels[activity.type] ?? activity.type}
+              Activité {activity.order} ·{" "}
+              {activityTypeLabels[activity.type] ?? activity.type}
             </p>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
               {getFrenchText(activity.titleI18n)}
@@ -91,12 +108,16 @@ export function ActivityPage() {
                   {activity.durationMinutes} minutes
                 </span>
               )}
-              <span>{activity.mandatory ? "Activité obligatoire" : "Activité facultative"}</span>
+              <span>
+                {activity.mandatory
+                  ? "Activité obligatoire"
+                  : "Activité facultative"}
+              </span>
             </div>
           </header>
 
           {activity.objectiveI18n && (
-            <Card className="mb-5 border-primary/15 bg-primary/[0.03]">
+            <Card className="mb-5 border-primary/15 bg-primary/3">
               <CardHeader>
                 <CardTitle className="text-lg">Objectif</CardTitle>
                 <CardDescription className="text-sm leading-6 text-foreground">
@@ -130,11 +151,14 @@ export function ActivityPage() {
 
           {activity.questions.length > 0 && (
             <section aria-labelledby="questions-title" className="mb-8">
-              <h2 id="questions-title" className="mb-4 text-2xl font-semibold">Questions</h2>
+              <h2 id="questions-title" className="mb-4 text-2xl font-semibold">
+                Questions
+              </h2>
               {activity.type === "QUIZ" && (
                 <p className="mb-4 text-sm text-muted-foreground" role="status">
-                  {Object.keys(selectedChoices).length} / {activity.questions.length} réponses choisies.
-                  Tes choix ne sont pas encore enregistrés par la plateforme.
+                  {Object.keys(selectedChoices).length} /{" "}
+                  {activity.questions.length} réponses choisies. Tes choix ne
+                  sont pas encore enregistrés par la plateforme.
                 </p>
               )}
               <div className="grid gap-4">
@@ -144,7 +168,10 @@ export function ActivityPage() {
                       <p className="text-sm font-medium text-primary">
                         {questionTypeLabels[question.type] ?? question.type}
                       </p>
-                      <CardTitle id={`question-${question.id}`} className="text-base">
+                      <CardTitle
+                        id={`question-${question.id}`}
+                        className="text-base"
+                      >
                         {getFrenchText(question.statementI18n)}
                       </CardTitle>
                       {question.choices.length > 0 && (
@@ -165,7 +192,9 @@ export function ActivityPage() {
                                 type="radio"
                                 name={`question-${question.id}`}
                                 value={choice.id}
-                                checked={selectedChoices[question.id] === choice.id}
+                                checked={
+                                  selectedChoices[question.id] === choice.id
+                                }
                                 onChange={() =>
                                   setSelectedChoices((previous) => ({
                                     ...previous,
@@ -188,7 +217,9 @@ export function ActivityPage() {
                                   String.fromCharCode(65 + index)
                                 )}
                               </span>
-                              <span className="pt-0.5">{getFrenchText(choice.textI18n)}</span>
+                              <span className="pt-0.5">
+                                {getFrenchText(choice.textI18n)}
+                              </span>
                             </label>
                           ))}
                         </fieldset>
@@ -202,7 +233,9 @@ export function ActivityPage() {
 
           {activity.resources.length > 0 && (
             <section aria-labelledby="resources-title" className="mb-8">
-              <h2 id="resources-title" className="mb-4 text-2xl font-semibold">Ressources</h2>
+              <h2 id="resources-title" className="mb-4 text-2xl font-semibold">
+                Ressources
+              </h2>
               <div className="grid gap-4">
                 {activity.resources.map((resource) => (
                   <Card key={resource.id}>
@@ -211,7 +244,9 @@ export function ActivityPage() {
                         <FileText className="size-4 text-primary" />
                         {resource.type}
                       </CardTitle>
-                      <CardDescription>Langue : {resource.language}</CardDescription>
+                      <CardDescription>
+                        Langue : {resource.language}
+                      </CardDescription>
                     </CardHeader>
                     {resource.content !== null && (
                       <CardContent className="text-sm leading-6">
@@ -221,7 +256,8 @@ export function ActivityPage() {
                     {resource.content === null && resource.fileKey && (
                       <CardContent className="flex items-start gap-2 text-sm text-muted-foreground">
                         <LockKeyhole className="mt-0.5 size-4 shrink-0" />
-                        Cette ressource est référencée dans la bibliothèque de fichiers.
+                        Cette ressource est référencée dans la bibliothèque de
+                        fichiers.
                       </CardContent>
                     )}
                   </Card>

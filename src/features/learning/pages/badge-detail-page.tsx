@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { BadgeCheck, BookOpen, LoaderCircle } from "lucide-react";
+import { BadgeCheck, BookOpen, CheckCircle2, LoaderCircle } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,9 +17,19 @@ export function BadgeDetailPage() {
       learningApi.badge(badgeId),
       learningApi.myEnrollments(),
     ]);
+    const enrolled = enrollments.some((enrollment) => enrollment.badge.id === badgeId);
+    const modules = enrolled
+      ? await Promise.all(
+          badge.modules.map(async (module) => ({
+            ...module,
+            completedAt: (await learningApi.learningModule(module.id)).completedAt,
+          })),
+        )
+      : badge.modules.map((module) => ({ ...module, completedAt: null }));
+
     return {
-      badge,
-      enrolled: enrollments.some((enrollment) => enrollment.badge.id === badgeId),
+      badge: { ...badge, modules },
+      enrolled,
     };
   }, [badgeId]);
   const { data, error, isLoading, retry } = useApiData(load);
@@ -45,6 +55,13 @@ export function BadgeDetailPage() {
   }
 
   const enrolled = hasEnrolled ?? data?.enrolled ?? false;
+  const completedModuleCount =
+    data?.badge.modules.filter((module) => module.completedAt !== null).length ?? 0;
+  const totalModuleCount = data?.badge.modules.length ?? 0;
+  const progressPct =
+    totalModuleCount === 0
+      ? 0
+      : Math.round((completedModuleCount / totalModuleCount) * 100);
 
   return (
     <LearnerPageLayout backTo="/" backLabel="Tous les parcours">
@@ -93,6 +110,29 @@ export function BadgeDetailPage() {
                   : "Inscris-toi pour commencer les modules de ce parcours."}
               </p>
             </div>
+            {enrolled && totalModuleCount > 0 && (
+              <div className="mb-6 max-w-2xl">
+                <div className="mb-2 flex items-center justify-between gap-4 text-sm">
+                  <span className="font-medium">Progression du parcours</span>
+                  <span className="text-muted-foreground">
+                    {completedModuleCount} sur {totalModuleCount} séances · {progressPct} %
+                  </span>
+                </div>
+                <div
+                  className="h-3 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-label="Progression des séances du parcours"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progressPct}
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-500"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
             {data.badge.modules.length === 0 ? (
               <p className="text-muted-foreground">Aucun module n’est encore disponible.</p>
             ) : (
@@ -112,13 +152,24 @@ export function BadgeDetailPage() {
                         </div>
                       </div>
                       {enrolled && (
-                        <Link
-                          to={`/modules/${module.id}`}
-                          className={buttonVariants({ variant: "outline" })}
-                        >
+                        <div className="flex flex-wrap items-center gap-3">
+                          {module.completedAt && (
+                            <span
+                              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+                              role="status"
+                            >
+                              <CheckCircle2 className="size-4" />
+                              Séance terminée
+                            </span>
+                          )}
+                          <Link
+                            to={`/modules/${module.id}`}
+                            className={buttonVariants({ variant: "outline" })}
+                          >
                             <BookOpen className="size-4" />
-                            Ouvrir
-                        </Link>
+                            {module.completedAt ? "Revoir" : "Ouvrir"}
+                          </Link>
+                        </div>
                       )}
                     </CardHeader>
                   </Card>

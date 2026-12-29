@@ -1,7 +1,7 @@
-import { useCallback } from "react";
-import { ArrowRight, Clock3, FileText, LockKeyhole } from "lucide-react";
+import { useCallback, useState } from "react";
+import { ArrowRight, CheckCircle2, Clock3, FileText, LoaderCircle, LockKeyhole } from "lucide-react";
 import { Link, useParams } from "react-router";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getFrenchText, learningApi } from "@/features/learning/api/learning.api";
 import { JsonContent } from "@/features/learning/components/json-content";
@@ -25,6 +25,14 @@ const questionTypeLabels: Record<string, string> = {
 
 export function ActivityPage() {
   const { activityId = "" } = useParams();
+  const [selectedChoices, setSelectedChoices] = useState<Record<string, string>>(
+    {},
+  );
+  const [completionError, setCompletionError] = useState<string | null>(null);
+  const [isCompleting, setIsCompleting] = useState(false);
+  const [completedModuleId, setCompletedModuleId] = useState<string | null>(
+    null,
+  );
   const load = useCallback(async () => {
     const activity = await learningApi.activity(activityId);
     const module = await learningApi.learningModule(activity.moduleId);
@@ -39,6 +47,27 @@ export function ActivityPage() {
   }, [activityId]);
   const { data, error, isLoading, retry } = useApiData(load);
   const activity = data?.activity;
+  const sessionCompleted =
+    data?.module.completedAt != null ||
+    (data !== null && completedModuleId === data.module.id);
+
+  async function completeSession() {
+    if (!data) return;
+    setCompletionError(null);
+    setIsCompleting(true);
+    try {
+      const completion = await learningApi.completeModule(data.module.id);
+      setCompletedModuleId(completion.moduleId);
+    } catch (requestError) {
+      setCompletionError(
+        requestError instanceof Error
+          ? requestError.message
+          : "Impossible de marquer la séance comme terminée.",
+      );
+    } finally {
+      setIsCompleting(false);
+    }
+  }
 
   return (
     <LearnerPageLayout
@@ -102,6 +131,12 @@ export function ActivityPage() {
           {activity.questions.length > 0 && (
             <section aria-labelledby="questions-title" className="mb-8">
               <h2 id="questions-title" className="mb-4 text-2xl font-semibold">Questions</h2>
+              {activity.type === "QUIZ" && (
+                <p className="mb-4 text-sm text-muted-foreground" role="status">
+                  {Object.keys(selectedChoices).length} / {activity.questions.length} réponses choisies.
+                  Tes choix ne sont pas encore enregistrés par la plateforme.
+                </p>
+              )}
               <div className="grid gap-4">
                 {activity.questions.map((question) => (
                   <Card key={question.id}>
@@ -109,23 +144,54 @@ export function ActivityPage() {
                       <p className="text-sm font-medium text-primary">
                         {questionTypeLabels[question.type] ?? question.type}
                       </p>
-                      <CardTitle className="text-base">
+                      <CardTitle id={`question-${question.id}`} className="text-base">
                         {getFrenchText(question.statementI18n)}
                       </CardTitle>
                       {question.choices.length > 0 && (
-                        <ol className="grid gap-2 pt-2">
+                        <fieldset
+                          aria-labelledby={`question-${question.id}`}
+                          className="grid gap-2 pt-2"
+                        >
                           {question.choices.map((choice, index) => (
-                            <li
+                            <label
                               key={choice.id}
-                              className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 text-sm"
+                              className={`flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${
+                                selectedChoices[question.id] === choice.id
+                                  ? "border-primary bg-primary/5"
+                                  : "bg-background hover:bg-muted/50"
+                              }`}
                             >
-                              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                                {String.fromCharCode(65 + index)}
+                              <input
+                                type="radio"
+                                name={`question-${question.id}`}
+                                value={choice.id}
+                                checked={selectedChoices[question.id] === choice.id}
+                                onChange={() =>
+                                  setSelectedChoices((previous) => ({
+                                    ...previous,
+                                    [question.id]: choice.id,
+                                  }))
+                                }
+                                className="sr-only"
+                              />
+                              <span
+                                aria-hidden="true"
+                                className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                                  selectedChoices[question.id] === choice.id
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted"
+                                }`}
+                              >
+                                {selectedChoices[question.id] === choice.id ? (
+                                  <CheckCircle2 className="size-4" />
+                                ) : (
+                                  String.fromCharCode(65 + index)
+                                )}
                               </span>
                               <span className="pt-0.5">{getFrenchText(choice.textI18n)}</span>
-                            </li>
+                            </label>
                           ))}
-                        </ol>
+                        </fieldset>
                       )}
                     </CardHeader>
                   </Card>
@@ -190,13 +256,39 @@ export function ActivityPage() {
                 <ArrowRight className="size-4" />
               </Link>
             ) : (
-              <Link
-                to={`/badges/${data.module.badgeId}`}
-                className={buttonVariants()}
-              >
-                Terminer la séance
-                <ArrowRight className="size-4" />
-              </Link>
+              <div className="grid justify-items-end gap-3">
+                {sessionCompleted ? (
+                  <p
+                    className="inline-flex items-center gap-2 text-sm font-medium text-primary"
+                    role="status"
+                  >
+                    <CheckCircle2 className="size-5" />
+                    Séance terminée
+                  </p>
+                ) : (
+                  <Button onClick={completeSession} disabled={isCompleting}>
+                    {isCompleting ? (
+                      <LoaderCircle className="size-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="size-4" />
+                    )}
+                    {isCompleting ? "Enregistrement…" : "Terminer la séance"}
+                  </Button>
+                )}
+                {completionError && (
+                  <p className="text-sm text-destructive" role="alert">
+                    {completionError}
+                  </p>
+                )}
+                {sessionCompleted && (
+                  <Link
+                    to={`/badges/${data.module.badgeId}`}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Retour au parcours
+                  </Link>
+                )}
+              </div>
             )}
           </nav>
         </article>

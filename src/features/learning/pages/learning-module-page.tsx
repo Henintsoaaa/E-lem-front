@@ -45,6 +45,19 @@ export function LearningModulePage() {
             )}
           </section>
 
+          {module.completedAt && (
+            <p
+              className="mb-8 inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-3 text-sm font-medium text-primary"
+              role="status"
+            >
+              <span aria-hidden="true">✓</span>
+              Séance terminée le{" "}
+              {new Intl.DateTimeFormat("fr-FR", {
+                dateStyle: "long",
+              }).format(new Date(module.completedAt))}
+            </p>
+          )}
+
           <section aria-labelledby="activities-title">
             <h2 id="activities-title" className="mb-5 text-2xl font-semibold">
               Les activités

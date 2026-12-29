@@ -53,7 +53,14 @@ export type LearningModuleDetail = {
   order: number;
   titleI18n: LocalizedText;
   keyMessageI18n: LocalizedText | null;
+  completedAt: string | null;
   activities: ActivitySummary[];
+};
+
+export type ModuleCompletion = {
+  moduleId: string;
+  completedAt: string;
+  progressPct: number;
 };
 
 export type JsonValue =
@@ -116,6 +123,12 @@ export const learningApi = {
   },
   learningModule(id: string) {
     return apiRequest<LearningModuleDetail>(`/modules/${encodeURIComponent(id)}`);
+  },
+  completeModule(id: string) {
+    return apiRequest<ModuleCompletion>(
+      `/progress/modules/${encodeURIComponent(id)}/complete`,
+      { method: "POST" },
+    );
   },
   activity(id: string) {
     return apiRequest<ActivityDetail>(`/activities/${encodeURIComponent(id)}`);
